@@ -2,7 +2,7 @@
 
 Your medical-IoT intrusion detector scores 99% in the lab. FlowFeint shows what it scores against an attacker who is trying to hide.
 
-Uploading FlowFeint_promo_voice_small.mp4…
+https://github.com/user-attachments/assets/14b05952-603b-4102-89ac-7aa5a36ffffa
 
 FlowFeint is an offline auditing tool for machine-learning intrusion detectors used on Internet of Medical Things (IoMT) networks. You give it a trained detector and a table of network-flow records; it attacks the detector the way a real intruder could, under rules that a sender actually obeys, and returns a report plus a hardened version of the model. It never touches a live network and never generates attack traffic.
 
