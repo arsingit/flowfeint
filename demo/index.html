@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlowFeint: IoMT detector audit</title>
+<style>
+:root{--bg:#0a1017;--panel:#101923;--panel2:#0d151e;--line:#1d2a38;--text:#dde6ef;--mut:#7f90a4;--atk:#ff7a66;--def:#2dd4bf;--amb:#f5b84a;--mono:ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:12px/1.35 system-ui,"Segoe UI","DejaVu Sans",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.bar{height:34px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;background:#070c12;border-bottom:1px solid var(--line)}
+.logo{width:16px;height:16px;border-radius:4px;background:conic-gradient(from 210deg,var(--def),#1b6f64 55%,var(--atk))}
+.bar b{font-size:13px;letter-spacing:.2px}.bar span{color:var(--mut)}.bar .r{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--mut)}
+.wrap{flex:1;display:grid;grid-template-columns:186px 1fr;min-height:0}
+aside{background:var(--panel2);border-right:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:9px}
+label{display:block;font-size:9.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--mut);margin-bottom:3px}
+select,button{width:100%;font:inherit;color:var(--text);background:#14202c;border:1px solid var(--line);border-radius:6px;padding:5px 7px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.seg button{padding:4px 0;font-family:var(--mono);font-size:11px;cursor:pointer}
+.seg button.on{background:#17323a;border-color:var(--def);color:var(--def)}
+#run{margin-top:auto;background:var(--def);color:#04231f;border:0;font-weight:700;padding:8px;cursor:pointer;letter-spacing:.3px}
+.file{font-family:var(--mono);font-size:10.5px;color:#a9b8c8;background:#0a121a;border:1px dashed var(--line);border-radius:6px;padding:5px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{display:flex;flex-direction:column;gap:7px;padding:8px 10px 9px;min-width:0;min-height:0}
+.steps{display:flex;gap:5px;flex:none}.steps div{flex:1;text-align:center;padding:4px 0;border-radius:5px;background:var(--panel);border:1px solid var(--line);color:var(--mut);font-size:10px;letter-spacing:.7px;text-transform:uppercase}
+.steps div.on{color:#04231f;background:var(--def);border-color:var(--def);font-weight:700}.steps div.on.a{background:var(--atk);border-color:var(--atk);color:#2b0b06}.steps div.done{color:var(--text)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;flex:none}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.kpi i{font-style:normal;display:block;font-size:9.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--mut)}
+.kpi b{font:700 21px/1.15 var(--mono);display:block}.kpi small{color:var(--mut);font-size:10px}
+.sim{flex:1;min-height:120px;position:relative;background:linear-gradient(#0c141d,#0a1119);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.row{display:grid;grid-template-columns:1fr 1fr 1.05fr;gap:7px;flex:none;height:150px}
+.p{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0;overflow:hidden}
+.p h4{margin:0 0 6px;font-size:9.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--mut);font-weight:600}
+.b{display:grid;grid-template-columns:78px 1fr 44px;align-items:center;gap:6px;margin:5px 0;font-size:11px}
+.b .t{height:9px;border-radius:5px;background:#16212d;overflow:hidden}.b .t s{display:block;height:100%;width:0;border-radius:5px;background:var(--atk)}
+.b.d .t s{background:var(--def)}.b.u .t s{background:#6fa8ff}.b em{font:normal 11px var(--mono);text-align:right}
+#log{font:10px/1.45 var(--mono);color:#9fb0c2;white-space:pre-wrap}#log .a{color:var(--atk)}#log .d{color:var(--def)}#log .m{color:var(--mut)}
+.pb{height:5px;border-radius:3px;background:#16212d;margin-top:5px;overflow:hidden}.pb s{display:block;height:100%;width:0;background:var(--def)}
+</style></head><body>
+<div class="bar"><div class="logo"></div><b>FlowFeint</b><span>IoMT detector audit</span><div class="r" id="clock">offline · feature space · v0.1.0</div></div>
+<div class="wrap"><aside>
+ <div><label>Detector model</label><div class="file" id="fmodel">detector_rf.joblib</div></div>
+ <div><label>Flow table</label><div class="file" id="fdata">flowiomt_flows.csv</div></div>
+ <div><label>Dataset</label><select id="ds"><option value="flowiomt">FlowIoMT (recon, ARP spoofing)</option><option value="wustl">WUSTL-EHMS-2020 (MITM)</option></select></div>
+ <div><label>Detector</label><select id="det"><option value="RF">Random forest</option><option value="DT">Decision tree</option><option value="GBT">Boosted trees</option><option value="MLP">MLP</option></select></div>
+ <div><label>Attacker budget</label><div class="seg" id="bud"><button>5%</button><button class="on">10%</button><button>20%</button></div></div>
+ <div><label>Queries per flow</label><div class="file">200 (score-based search)</div></div>
+ <button id="run">Run audit</button>
+</aside><main>
+ <div class="steps" id="steps"><div>Baseline</div><div>Feasible attack</div><div>One control</div><div>Harden</div><div>Report</div></div>
+ <div class="kpis">
+  <div class="kpi"><i>Clean attack recall</i><b id="k1">0.0%</b><small id="k1s">MCC 0.000</small></div>
+  <div class="kpi"><i>Evasion, feasible attack</i><b id="k2" style="color:var(--atk)">0.0%</b><small>of detected attack flows</small></div>
+  <div class="kpi"><i>Audit score</i><b id="k3">--</b><small>100 minus worst feasible evasion</small></div>
+  <div class="kpi"><i>After hardening</i><b id="k4" style="color:var(--def)">--</b><small id="k4s">feasible adversarial training</small></div>
+ </div>
+ <div class="sim"><canvas id="cv"></canvas></div>
+ <div class="row">
+  <div class="p"><h4>One control at a time</h4><div id="knobs"></div></div>
+  <div class="p"><h4>Attacker model, same budget</h4>
+   <div class="b"><span>Feasible</span><div class="t"><s id="bf"></s></div><em id="bfv">0.0%</em></div>
+   <div class="b u"><span>Unconstrained</span><div class="t"><s id="bu"></s></div><em id="buv">0.0%</em></div>
+   <div class="b d"><span>Hardened</span><div class="t"><s id="bh"></s></div><em id="bhv">--</em></div>
+   <div class="pb"><s id="retrain"></s></div></div>
+  <div class="p"><h4>Console</h4><div id="log"></div></div>
+ </div>
+</main></div>
+<script>
+const DATA={"flowiomt": {"DT": {"mcc": 0.998, "f1": 0.999, "rec": 99.9, "fpr": 0.05, "fprh": 0.63, "con": [79.3, 98.7, 99.5], "unc": [100.0, 100.0, 100.0], "hard": [1.2, 1.5, 2.4], "knob": {"Dur": 9.3, "Sport": 25.5, "SrcPkts": 73.4, "SrcBytes": 85.9}}, "RF": {"mcc": 0.998, "f1": 0.9989, "rec": 99.8, "fpr": 0.06, "fprh": 1.07, "con": [99.8, 99.9, 100.0], "unc": [99.7, 100.0, 100.0], "hard": [1.7, 1.0, 0.3], "knob": {"Dur": 0.2, "Sport": 0.1, "SrcPkts": 82.8, "SrcBytes": 99.9}}, "GBT": {"mcc": 0.996, "f1": 0.998, "rec": 99.8, "fpr": 0.17, "fprh": 0.21, "con": [80.7, 99.8, 100.0], "unc": [96.4, 97.4, 97.9], "hard": [0.7, 0.8, 1.0], "knob": {"Dur": 6.7, "Sport": 0.5, "SrcPkts": 64.7, "SrcBytes": 97.6}}, "MLP": {"mcc": 0.99, "f1": 0.9951, "rec": 99.6, "fpr": 0.6, "fprh": 1.48, "con": [94.9, 97.6, 99.9], "unc": [100.0, 100.0, 100.0], "hard": [6.3, 8.5, 9.3], "knob": {"Dur": 1.5, "Sport": 0.1, "SrcPkts": 84.2, "SrcBytes": 97.6}}}, "wustl": {"DT": {"mcc": 0.617, "f1": 0.7918, "rec": 48.9, "fpr": 1.11, "fprh": 7.47, "con": [9.1, 9.1, 9.8], "unc": [9.8, 15.7, 49.9], "hard": [9.0, 9.0, 8.7], "knob": {"Dur": 3.4, "Sport": 9.0, "SrcBytes": 0.0, "sMaxPktSz": 0.0, "SIntPkt": 3.5}}, "RF": {"mcc": 0.633, "f1": 0.7871, "rec": 44.8, "fpr": 0.19, "fprh": 2.55, "con": [0.0, 0.1, 0.3], "unc": [4.4, 21.2, 64.2], "hard": [0.0, 0.0, 0.0], "knob": {"Dur": 0.0, "Sport": 0.1, "SrcBytes": 0.0, "sMaxPktSz": 0.0, "SIntPkt": 0.0}}, "GBT": {"mcc": 0.63, "f1": 0.7917, "rec": 46.9, "fpr": 0.54, "fprh": 3.04, "con": [5.8, 6.3, 8.3], "unc": [34.4, 67.1, 91.3], "hard": [4.4, 4.6, 4.4], "knob": {"Dur": 4.5, "Sport": 6.2, "SrcBytes": 0.0, "sMaxPktSz": 0.0, "SIntPkt": 2.6}}, "MLP": {"mcc": 0.63, "f1": 0.7869, "rec": 45.0, "fpr": 0.26, "fprh": 4.31, "con": [0.1, 0.1, 0.2], "unc": [70.3, 89.0, 92.4], "hard": [0.2, 0.2, 0.2], "knob": {"Dur": 0.1, "Sport": 0.0, "SrcBytes": 0.0, "sMaxPktSz": 0.0, "SIntPkt": 0.0}}}};
+const KN={Dur:"Delay",Sport:"Source port",SrcPkts:"Sent packets",SrcBytes:"Sent bytes",sMaxPktSz:"Packet size",SIntPkt:"Packet gap"};
+const $=id=>document.getElementById(id), demo=new URLSearchParams(location.search).has("demo");
+let ds="flowiomt",det="RF",bi=1,t0=performance.now(),fixed=null;
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), ease=x=>1-Math.pow(1-cl(x),3);
+const hash=(a,b)=>{let x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
+function dsAt(t){return demo&&t>=17?"wustl":ds}
+function tl(t){return demo&&t>=17?t-17+4:t}            // on the dataset switch the attack phase replays
+function pass(t){const D=DATA[dsAt(t)][det],u=tl(t);if(u<4)return 0;if(u<6.5)return D.con[bi]/100*ease((u-4)/2.5);if(u<14.5||(demo&&t>=17))return D.con[bi]/100;return D.hard[bi]/100}
+function draw(t){
+ const cv=$("cv"),r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ if(cv.width!==Math.round(r.width*dpr)||cv.height!==Math.round(r.height*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr)}
+ const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);const W=r.width,H=r.height,gx=W*0.52,sp=150,u=tl(t),atk=u>=4;
+ c.clearRect(0,0,W,H);
+ c.font="600 10px 'DejaVu Sans',sans-serif";c.fillStyle="#7f90a4";c.textAlign="left";c.fillText("ATTACKER",12,16);c.textAlign="right";c.fillText("DEVICE NETWORK",W-12,16);
+ c.textAlign="center";c.fillStyle="#dde6ef";c.fillText("DETECTOR",gx,16);
+ const hard=u>=14.5&&!(demo&&t>=17);c.fillStyle=hard?"#2dd4bf":"#3a4c60";c.fillRect(gx-2,24,4,H-34);
+ c.fillStyle=hard?"rgba(45,212,191,.10)":"rgba(120,150,180,.06)";c.fillRect(gx-16,24,32,H-34);
+ const lanes=6,dt=0.26;let blocked=0,passed=0;
+ for(let L=0;L<lanes;L++){const y=38+(H-58)*(L/(lanes-1)),off=L*0.071;
+  c.strokeStyle="rgba(125,145,165,.10)";c.beginPath();c.moveTo(10,y);c.lineTo(W-10,y);c.stroke();
+  const n1=Math.floor((t-off)/dt),n0=n1-Math.ceil((W/sp+1)/dt);
+  for(let n=n0;n<=n1;n++){const ts=n*dt+off,age=t-ts;if(age<0)continue;const tg=ts+gx/sp,x=age*sp;
+   const pd=atk&&tl(ts)>=4;                                   // padded probes are drawn larger
+   if(t<tg){c.fillStyle=pd?"#ffb3a6":"#c9d5e2";c.beginPath();c.arc(x,y,pd?4.2:3,0,7);c.fill();if(pd){c.strokeStyle="rgba(255,122,102,.55)";c.beginPath();c.arc(x,y,6.6,0,7);c.stroke()}continue}
+   const ok=hash(n,L)<pass(tg);
+   if(ok){if(x<W+8){c.fillStyle="#ff7a66";c.beginPath();c.arc(x,y,4.2,0,7);c.fill()}if(tg>t-6)passed++}
+   else{const k=(t-tg)/0.4;if(k<1){c.strokeStyle=`rgba(45,212,191,${1-k})`;c.lineWidth=2;c.beginPath();c.arc(gx,y,4+k*11,0,7);c.stroke();c.lineWidth=1;c.fillStyle=`rgba(45,212,191,${1-k})`;c.beginPath();c.arc(gx,y,3.4*(1-k),0,7);c.fill()}if(tg>t-6)blocked++}
+  }}
+ c.font="600 11px ui-monospace,'DejaVu Sans Mono',monospace";c.textAlign="right";c.fillStyle="#2dd4bf";c.fillText("blocked "+blocked,gx-24,H-8);c.textAlign="left";c.fillStyle="#ff7a66";c.fillText("passed "+passed,gx+24,H-8);
+}
+function bar(id,v,on){$(id).style.width=(on?cl(v,0,100):0)+"%";$(id+"v").textContent=on?v.toFixed(1)+"%":"--"}
+function render(t){
+ const d=dsAt(t),D=DATA[d][det],u=tl(t),sw=demo&&t>=17;
+ $("ds").value=d;$("fdata").textContent=d==="wustl"?"wustl_ehms_flows.csv":"flowiomt_flows.csv";$("fmodel").textContent="detector_"+det.toLowerCase()+".joblib";
+ const ph=u<4?0:u<9?1:u<12.5?2:u<17?3:4;[...$("steps").children].forEach((e,i)=>{e.className=(i===ph?"on"+(i===1||i===2?" a":""):i<ph?"done":"")});
+ const k=ease(u/1.6);$("k1").textContent=(D.rec*k).toFixed(1)+"%";$("k1s").textContent="MCC "+(D.mcc*k).toFixed(3);
+ const p=pass(t)*100;$("k2").textContent=(u<14.5||sw?p:D.con[bi]).toFixed(1)+"%";
+ const worst=Math.max(...D.con);$("k3").textContent=u>=6.5?Math.round(100-worst*ease((u-6.5)/.8))+"/100":"--";$("k3").style.color=u>=6.5?(worst>50?"var(--atk)":"var(--def)"):"";
+ const hd=u>=14.5&&!sw;$("k4").textContent=hd?Math.round(100-Math.max(...D.hard))+"/100":"--";$("k4s").textContent=hd?"false alarms "+D.fpr+"% to "+D.fprh+"%":"feasible adversarial training";
+ bar("bf",u<4?0:D.con[bi]*ease((u-4)/2.5),u>=4);bar("bu",D.unc[bi]*ease((u-6.5)/1.2),u>=6.5);bar("bh",D.hard[bi],hd);
+ $("retrain").style.width=(sw?0:cl((u-12.5)/2)*100)+"%";
+ const kk=Object.keys(D.knob),box=$("knobs");if(box.dataset.k!==kk.join()){box.dataset.k=kk.join();box.innerHTML=kk.map((q,i)=>`<div class="b"><span>${KN[q]||q}</span><div class="t"><s id="kb${i}"></s></div><em id="kb${i}v">--</em></div>`).join("")}
+ kk.forEach((q,i)=>bar("kb"+i,D.knob[q]*ease((u-9-i*.12)/1.1),u>=9));
+ const nm=d==="wustl"?"WUSTL-EHMS-2020":"FlowIoMT",L=[[0,"m","$ flowfeint audit --model detector_"+det.toLowerCase()+".joblib --data "+(d==="wustl"?"wustl_ehms":"flowiomt")+"_flows.csv"],[.5,"","loaded "+nm+" · detector "+det],[1.6,"d","clean attack recall "+D.rec+"%  MCC "+D.mcc],[4,"a","feasible attack · budget "+[5,10,20][bi]+"% · sender fields only"],[6.5,"a","evaded "+D.con[bi]+"% of detected attack flows"],[7.7,"","unconstrained attack: "+D.unc[bi]+"%"],[9,"","one control at a time ..."],[10.4,"a","strongest single control: "+KN[kk.reduce((a,b)=>D.knob[a]>=D.knob[b]?a:b)]],[12.5,"d","hardening: feasible adversarial training"],[14.5,"d","re-attack on hardened model: "+D.hard[bi]+"%"],[15.6,"m","report.html written · hardened_model.pkl saved"]];
+ $("log").innerHTML=L.filter(x=>x[0]<=u&&!(sw&&x[0]>=12.5)).slice(-6).map(x=>`<span class="${x[1]}">${x[2]}</span>`).join("\n");
+ draw(t);
+}
+function loop(){if(fixed===null){render((performance.now()-t0)/1000);requestAnimationFrame(loop)}}
+window.__setTime=t=>{fixed=t;render(t)};
+const restart=()=>{t0=performance.now()};
+$("run").onclick=restart;$("ds").onchange=e=>{ds=e.target.value;restart()};$("det").onchange=e=>{det=e.target.value;restart()};
+[...$("bud").children].forEach((b,i)=>b.onclick=()=>{bi=i;[...$("bud").children].forEach((x,j)=>x.classList.toggle("on",j===i));restart()});
+if(demo){window.__setTime(+(new URLSearchParams(location.search).get("t"))||0)}else loop();
+</script></body></html>
